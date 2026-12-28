@@ -1,6 +1,13 @@
 ---
 name: 今日头条
 description: 今日头条爆款内容流水线。**只做图文文章**，素材与标杆一律取今日头条「文章」类型，视频稿与微头条稿不进候选池。接收今日头条文章链接或话题文本（其他来源一律退回），核验来源与热度后做原创二创，产出「文章（变现）+微头条（涨粉）」两版可发布时间图文。铁律是**内容决定图片**：先定稿正文，再按每段主张需要的证据去找图，禁止先攒图后倒推改正文。图片素材不足时联网跨站搜同话题不同图（只用国内中文站），举证类图（通报文书、数据图表、现场涉事物件、聊天转账凭证、评论爆点句）用红圈标出关键处。评论区截图可跨来源取（本篇评论 → 头条同题其他作者评论区 → 其他网站该事件评论区），依截图原话立论并加增量，写进读者心里引共鸣。触发选题说「出 TOP30」或「选题」，输出时政社会阅读量 TOP30 与评论量 TOP30 双榜，两榜均限近两天且已剔除视频/微头条/涉政敏感/低质项，选定编号后才进入生产。
+metadata:
+  github_repo: "https://github.com/misterzh88/jinritoutiao-skill"
+  github_ssh: "git@github.com:misterzh88/jinritoutiao-skill.git"
+  branch: "main"
+  auto_sync: true
+  sync_command: "git add -A && git commit -m '<变更说明>' && git push origin main"
+  sync_scope: "白名单 .gitignore 收录的核心文件；排除登录态、浏览器 profile、缓存图片与临时产物"
 ---
 
 # 今日头条爆款内容流水线
