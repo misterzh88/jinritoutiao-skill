@@ -1,0 +1,18 @@
+# Scrapling 依赖说明（今日头条）
+scrapling==0.5.1
+# 2026-12-11 状态变更：本技能已不把 scrapling 作为必需依赖。
+#   - fetch_topic_images.py 的 --engine scrapling 分支已整体移除（库缺失时静默返回空结果，
+#     且实测评论候选少于 playwright、耗时翻倍，净收益为负），现为单引擎 Playwright。
+#   - 仅 capture_real_comments.py 的 preflight_via_scrapling 仍可选调用，用于秒级预检
+#     （壳页/404 直接跳过，省一次完整渲染）。该函数全 except 包裹，缺失时返回 True 跳过，不阻断。
+# 安装命令（管理版 Python，轻量档，零额外浏览器）：
+#   "C:/Users/lenovo/.workbuddy/binaries/python/versions/3.13.12/python.exe" -m pip install "scrapling[fetchers]==0.5.1"
+# 依赖体检：
+#   "C:/Users/lenovo/.workbuddy/binaries/python/versions/3.13.12/python.exe" "C:/Users/lenovo/.workbuddy/skills/_shared/check_deps.py"
+# 实测要点（0.5.1）：
+#   1) 无 DynamicFetcher / DynamicSession，浏览器级取数用 StealthyFetcher.fetch(...)
+#   2) StealthyFetcher.fetch(url, real_chrome=True) 复用系统 Chrome，不下载 patchright chromium
+#   3) 滚动用 page_action=回调(page.mouse.wheel) + wait=毫秒
+#   4) Fetcher.get(url) 走 curl_cffi 快取，适合 CDN/静态资源
+#   5) 元素抗改版：page.css(sel, adaptive=True)
+#   6) 注意：抓取仅替换「渲染取数层」；评论截图与昵称打码必须留 Playwright

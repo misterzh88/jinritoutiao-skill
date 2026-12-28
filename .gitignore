@@ -1,0 +1,10 @@
+# 今日头条技能核心文件白名单
+# 仅收录技能文档、参考文档与 Python 脚本，排除登录态、浏览器 profile、缓存与临时产物
+*
+
+!*/
+!/.gitignore
+!/*.md
+!references/**/*.md
+!scripts/*.py
+!scripts/SCRAPLING_PINNED.txt
