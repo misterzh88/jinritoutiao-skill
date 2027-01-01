@@ -930,6 +930,44 @@ results.append(("R47c_build_article含--final且参数解析能红能绿", _r47_
 if not _r47_ok:
     print(f"        R47 明细：{_r47_detail}")
 
+# R48 标题合规边界 + 反模板/去AI腔升级（2027-01-01 用户「标题太规矩、AI味重」后固化）
+positive("R48a_SKILL登记合规标题党边界与句式不撞车", S,
+         ["合规标题党边界", "候选句式不得撞车", "平台允许，尽力用", "平台红线",
+          "平台降权", "标题第四道闸：口语化·流量型·反模板", "V5 反模板 / 批内同质",
+          "钩子三闸全 0 → FAIL", "情绪词与平台点名词分档"],
+         "合规标题党边界")
+positive("R48b_title_viral含钩子硬闸与模板族表", _TVT,
+         ["TEMPLATE_FAMILY", "HOOK_GAP", "HOOK_ANOMALY", "HOOK_STAKE", "hook_hit",
+          "模板撞车", "句式单一", "收尾雷同", "V3 钩子缺位"],
+         "TEMPLATE_FAMILY")
+_r48_ok, _r48_detail = False, ""
+try:
+    import importlib.util as _ilu48
+    _spec48 = _ilu48.spec_from_file_location("_tv_r48", _TV)
+    _mod48 = _ilu48.module_from_spec(_spec48)
+    _spec48.loader.exec_module(_mod48)
+    # 模板撞车：单条 PASS、批量 RED
+    _clash = ["淄博夫妻3800斤苹果塞给女孩，后来没拿回一分，换成你敢吗",
+              "71岁老太听见女厕动静冲进门，男子举起铁棍砸下，换成你敢管吗",
+              "女孩双亲重病摆摊，淄博夫妻送完3800斤苹果，换你舍得吗？"]
+    _c_single = all(_mod48.evaluate(t)["ok"] for t in _clash)
+    _c_batch, _ = _mod48.scan_batch(_clash)
+    # 钩子缺位必须按 V3 判 FAIL（非 V2/V4 误伤）
+    _r_no_hook = _mod48.evaluate("今年全市新增三处停车场")
+    _v3 = (not _r_no_hook["ok"]) and any("V3 钩子缺位" in f for f in _r_no_hook["fails"])
+    # 平台点名词必须按 V4 判 FAIL
+    _r_zj = _mod48.evaluate("震惊！楼下超市3天丢200斤猪肉，老板查监控傻眼了")
+    _v4 = (not _r_zj["ok"]) and any("V4 低俗欺骗红线" in f for f in _r_zj["fails"])
+    # 句式互异批量应 PASS
+    _p_batch, _ = _mod48.scan_batch(_mod48.POSITIVE_BATCH)
+    _r48_ok = _c_single and (not _c_batch) and _v3 and _v4 and _p_batch
+    _r48_detail = f"撞车单条PASS={_c_single} 批量RED={not _c_batch} V3={_v3} V4={_v4} 正样本批PASS={_p_batch}"
+except Exception as _e:
+    _r48_detail = f"{type(_e).__name__}: {_e}"
+results.append(("R48c_钩子硬闸与模板撞车真跑能红能绿", _r48_ok, True))
+if not _r48_ok:
+    print(f"        R48 明细：{_r48_detail}")
+
 # 输出
 failed = 0
 for name, ok, able in results:

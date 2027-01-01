@@ -67,7 +67,8 @@ def check_title_viral(manifest):
       用户 2026-11-25 要求标题要口语化、爆炸、但避免低俗欺骗。把这条落成
       纯字符串判据挂进必经路径后，任何模型只要走 build_article.py 都会被拦，
       换模型结论一致，不依赖模型是否记得 SKILL.md。
-    判据见 scripts/title_viral.py（V4 低俗欺骗红线 / V2 无流量抓手 / V1 书面腔重），
+    判据见 scripts/title_viral.py（V4 低俗欺骗红线 / V2 无流量抓手 / V3 钩子缺位 /
+    V1 书面腔重；V5 模板问句收尾单篇仅 WARN，批内撞车须在候选阶段跑 5 条批检），
     任一 FAIL 即中断不产出文件。
     """
     try:
@@ -83,7 +84,8 @@ def check_title_viral(manifest):
         print(tv.fmt_report(r))
         raise RuntimeError(
             "标题口语化·流量型闸未通过，禁止生成 docx。"
-            "V4 低俗欺骗红线须删；V2 无流量抓手须塞反差/反问/数字；"
+            "V4 低俗欺骗红线须删（震惊/传疯/全世界/99%/根治/不转不是/必看等）；"
+            "V2 无流量抓手须塞反差/反问/数字/代价；V3 钩子缺位须补疑问缺口、反常事实或关我利害；"
             "V1 书面腔重须换口语白话。按 SKILL.md 标题第四闸重拟后重跑。")
 
 
