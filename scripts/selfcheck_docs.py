@@ -344,8 +344,8 @@ positive("L3_服务端排序无效如实标注", S,
          "评论量排序未生效")
 positive("L4_发布包硬性要求", S,
          ["build_publish_pack.py", "发布包_<标题>.txt", "剥离内部策划参考段",
-          "可直接复制进今日头条编辑器", "缺一不得交付"],
-         "缺一不得交付")
+          "不进工作区", "不交付"],
+         "不进工作区")
 combined("L5_定时任务已删除且无自动出稿残留", S + D,
          ["定时热点雷达已删除", "手工调用本技能触发"],
          ["每日 08:15 自动生成 TOP10", "定时任务自动出稿"],
@@ -568,7 +568,7 @@ positive("R10_微头条覆盖断言在位", _BR,
          "[微头条]")
 positive("R11_SKILL已校准口语口径", S,
          ["口语密度口径校准说明", "原「每段 ≥1 处」表述作废",
-          "ai_flavor_scan.py \"<标题>/manifest.json\""],
+          "ai_flavor_scan.py \"<临时构建目录>/manifest.json\""],
          "原「每段 ≥1 处」表述作废")
 positive("R12_7.3审计含可读性问项", S,
          ["| 9 | **读者读不读得懂、像不像人写的**", "四项硬门槛"],
@@ -906,6 +906,29 @@ _BA46 = read(ROOT / "scripts/build_article.py")
 results.append(("R46a_build_article含--batch批次模式", "--batch" in _BA46 and "def run_batch" in _BA46
                 and "import skeleton_diversity as sdiv" in _BA46 and "import title_diversity_check as tdc" in _BA46, True))
 positive("R46b_SKILL登记批次批量闸", S, ["--batch", "run_batch", "B2 正文骨架轮换"], "run_batch")
+
+# R47 单一 Word 交付（2027-01-01 用户定则）：工作区根只落 article_<标题>.docx，中间件全在临时构建区
+positive("R47a_SKILL唯一Word交付与临时构建区", S,
+         ["唯一交付物", "D:/DateStorage/WorkBuddy/JRTT/article_<标题>.docx", "$BUILD",
+          "--final", "禁止在 `JRTT/` 新建"],
+         "唯一交付物")
+negative("R47b_旧文章专属文件夹规则已作废", S,
+         ["文章专属文件夹", "文件夹内必含五件套", "后续所有配图与产出文件均放入该文件夹"],
+         "文章专属文件夹")
+_BA47 = read(ROOT / "scripts/build_article.py")
+_r47_ok, _r47_detail = False, ""
+try:
+    _ba = _load_mod(ROOT / "scripts/build_article.py", "_ba_r47")
+    r1 = _ba._strip_final(["m.json", "build/", "--final", "D:/JRTT"]) == (["m.json", "build/"], "D:/JRTT")
+    r2 = _ba._strip_final(["m.json", "build/", "--gate-only", "--final"]) == (["m.json", "build/", "--gate-only"], None)
+    r3 = _ba._strip_final(["m.json", "--final", "D:/X", "CB"]) == (["m.json", "CB"], "D:/X")
+    _r47_ok = r1 and r2 and r3 and "shutil.copy2" in _BA47 and "FINAL:" in _BA47
+    _r47_detail = f"r1={r1} r2={r2} r3={r3}"
+except Exception as _e:
+    _r47_detail = f"{type(_e).__name__}: {_e}"
+results.append(("R47c_build_article含--final且参数解析能红能绿", _r47_ok, True))
+if not _r47_ok:
+    print(f"        R47 明细：{_r47_detail}")
 
 # 输出
 failed = 0

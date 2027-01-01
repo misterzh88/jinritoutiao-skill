@@ -23,6 +23,7 @@ build_article.py  -  今日头条爆款流水线文档生成器（manifest 驱�
 """
 import sys
 import os
+import shutil
 import json
 import re
 
@@ -483,7 +484,35 @@ def report_gates(results):
     return fails
 
 
-def run_batch(manifest_paths, outdir, skip_labels):
+def _strip_final(argv):
+    """拆出 --final <dir>（2027-01-01 单一 Word 交付定则）：返回 (剩余参数, final_dir)。
+
+    --final 用于把唯一交付物 docx 复制到工作区根目录；md/微头条/发布包只留 outdir（临时构建区）。
+    """
+    raw = list(argv)
+    final = None
+    if "--final" in raw:
+        i = raw.index("--final")
+        if i + 1 < len(raw) and not raw[i + 1].startswith("--"):
+            final = raw[i + 1]
+            raw = raw[:i] + raw[i + 2:]
+        else:
+            raw = raw[:i] + raw[i + 1:]
+    return raw, final
+
+
+def _copy_final(docx_path, final_dir):
+    """只把 docx 复制到 final_dir，返回目标路径。"""
+    if not final_dir:
+        return None
+    os.makedirs(final_dir, exist_ok=True)
+    dst = os.path.join(final_dir, os.path.basename(docx_path))
+    if os.path.abspath(dst) != os.path.abspath(docx_path):
+        shutil.copy2(docx_path, dst)
+    return dst
+
+
+def run_batch(manifest_paths, outdir, skip_labels, final_dir=None):
     """批次模式（5 篇连产）：逐篇跑单篇十闸，全过后再追加两道批量闸。
 
     批量闸（2026-12-25 方案4 接进必经路径，模型无关）：
@@ -542,14 +571,19 @@ def run_batch(manifest_paths, outdir, skip_labels):
         except RuntimeError as e:
             print(f"ERROR: {p} 出稿失败：{e}")
             return 1
+        if final_dir:
+            dst = _copy_final(d, final_dir)
+            print(f"FINAL: {dst}")
         print(f"[{m.get('title', '')[:20]}] DOCX: {d} | MD: {md} | WT: {w}")
     print(f"批次 {len(manifests)} 篇全部出稿，批量闸全绿。")
     return 0
 
 
 def main():
+    # --final <dir>：仅把 docx 复制到工作区根（2027-01-01 单一 Word 交付定则）
+    raw, final_dir = _strip_final(sys.argv[1:])
     # --gate-only 只跑闸门不出稿；--gates 为同义别名。
-    flags = {a for a in sys.argv[1:] if a.startswith("--")}
+    flags = {a for a in raw if a.startswith("--")}
     gates_only = bool(flags & {"--gate-only", "--gates"})
     # 2026-11-27 用户「授权出稿」定则：--skip-image-count 跳过配图数量硬闸
     # 2026-12-19：--skip-originality / --skip-risk-words 跳过新增两闸（观察模式用，默认仍硬闸）
@@ -562,7 +596,7 @@ def main():
         skip_labels.add("正文风险词")
     # 2026-12-25 方案4：--batch m1 m2 ... [--outdir <dir>] 批次模式（5 篇连产）
     if "--batch" in flags:
-        rest = sys.argv[1:]
+        rest = raw
         pos = [a for a in rest if not a.startswith("--") and a not in ("--outdir",)]
         outdir = "."
         if "--outdir" in rest:
@@ -573,11 +607,11 @@ def main():
         if len(pos) < 2:
             print("用法: python build_article.py --batch m1.json m2.json ... [--outdir <dir>]")
             sys.exit(1)
-        sys.exit(run_batch(pos, outdir, skip_labels))
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+        sys.exit(run_batch(pos, outdir, skip_labels, final_dir))
+    args = [a for a in raw if not a.startswith("--")]
     if not args:
-        print("用法: python build_article.py manifest.json <outdir>/ [--gate-only] "
-              "[--skip-image-count] [--skip-originality] [--skip-risk-words]")
+        print("用法: python build_article.py manifest.json <outdir>/ [--final <工作区根>] "
+              "[--gate-only] [--skip-image-count] [--skip-originality] [--skip-risk-words]")
         sys.exit(1)
     manifest_path = args[0]
     outdir = args[1] if len(args) > 1 else "."
@@ -609,6 +643,8 @@ def main():
     m = build_md(manifest, outdir)
     w = build_weitoutiao(manifest, outdir)
     print("DOCX:", d)
+    if final_dir:
+        print("FINAL:", _copy_final(d, final_dir))
     print("MD  :", m)
     print("WT  :", w)
 
