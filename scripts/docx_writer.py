@@ -32,6 +32,7 @@ A = "http://schemas.openxmlformats.org/drawingml/2006/main"
 PIC = "http://schemas.openxmlformats.org/drawingml/2006/picture"
 
 FONT = "宋体"
+WEST = "Times New Roman"  # 用户 Word 规范：西文 Times New Roman
 EMU_PER_INCH = 914400
 IMG_WIDTH_EMU = int(5.8 * EMU_PER_INCH)
 
@@ -40,12 +41,19 @@ def _esc(s):
     return escape(str(s), {'"': "&quot;"})
 
 
-def _p(text, size_half_pt=24, bold=False, align=None, after=120):
-    """生成一个 w:p。size_half_pt 为半点值，12pt 传 24。"""
+def _p(text, size_half_pt=24, bold=False, align=None, after=0, before_lines=30,
+       after_lines=30, indent=False):
+    """生成一个 w:p。size_half_pt 为半点值，12pt 传 24。
+
+    用户 Word 规范（2026-01-01 固化）：中文宋体、西文 Times New Roman；
+    正文小四/1.5 倍行距/段前 0 段后 0/首行缩进 2 字符；
+    标题1 小三（30）、标题2 四号（28），段前后按行（beforeLines/afterLines，百分之一行）。
+    图片段与图注不缩进。
+    """
     jc = f'<w:jc w:val="{align}"/>' if align else ""
     b = "<w:b/>" if bold else ""
     rpr = (
-        f'<w:rPr><w:rFonts w:ascii="{FONT}" w:eastAsia="{FONT}" w:hAnsi="{FONT}"/>'
+        f'<w:rPr><w:rFonts w:ascii="{WEST}" w:eastAsia="{FONT}" w:hAnsi="{WEST}" w:cs="{WEST}"/>'
         f'{b}<w:sz w:val="{size_half_pt}"/><w:szCs w:val="{size_half_pt}"/></w:rPr>'
     )
     segs = str(text).split("\n")
@@ -54,10 +62,16 @@ def _p(text, size_half_pt=24, bold=False, align=None, after=120):
         if i > 0:
             runs.append(f"<w:r>{rpr}<w:br/></w:r>")
         runs.append(f'<w:r>{rpr}<w:t xml:space="preserve">{_esc(seg)}</w:t></w:r>')
+    sp = f'<w:spacing w:before="0" w:after="{after}" w:line="360" w:lineRule="auto"'
+    if before_lines:
+        sp += f' w:beforeLines="{before_lines}"'
+    if after_lines:
+        sp += f' w:afterLines="{after_lines}"'
+    sp += "/>"
+    ind = '<w:ind w:firstLineChars="200" w:firstLine="480"/>' if indent else ""
     return (
-        '<w:p><w:pPr><w:spacing w:after="%d" w:line="360" w:lineRule="auto"/>%s</w:pPr>'
-        "%s</w:p>"
-    ) % (after, jc, "".join(runs))
+        '<w:p><w:pPr>%s%s%s</w:pPr>%s</w:p>'
+    ) % (sp, ind, jc, "".join(runs))
 
 
 def _img_p(rid, cx, cy, name, idx):
@@ -120,17 +134,19 @@ def _content_types(img_exts):
 
 
 def _styles():
-    rfonts = f'<w:rFonts w:ascii="{FONT}" w:eastAsia="{FONT}" w:hAnsi="{FONT}"/>'
+    rfonts = f'<w:rFonts w:ascii="{WEST}" w:eastAsia="{FONT}" w:hAnsi="{WEST}" w:cs="{WEST}"/>'
     return (
         f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         f'<w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr>{rfonts}'
         f'<w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:rPrDefault></w:docDefaults>'
         f'<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/>'
         f'<w:rPr>{rfonts}<w:sz w:val="24"/></w:rPr>'
-        f'<w:pPr><w:spacing w:after="120" w:line="360" w:lineRule="auto"/></w:pPr></w:style>'
+        f'<w:pPr><w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="auto"/></w:pPr></w:style>'
         f'<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/>'
-        f'<w:rPr>{rfonts}<w:b/><w:sz w:val="32"/></w:rPr></w:style>'
+        f'<w:pPr><w:spacing w:before="0" w:after="0" w:beforeLines="30" w:afterLines="30" w:line="360" w:lineRule="auto"/></w:pPr>'
+        f'<w:rPr>{rfonts}<w:b/><w:sz w:val="30"/></w:rPr></w:style>'
         f'<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/>'
+        f'<w:pPr><w:spacing w:before="0" w:after="0" w:beforeLines="20" w:afterLines="20" w:line="360" w:lineRule="auto"/></w:pPr>'
         f'<w:rPr>{rfonts}<w:b/><w:sz w:val="28"/></w:rPr></w:style></w:styles>'
     )
 
@@ -142,7 +158,7 @@ def write_docx(manifest, outdir, out_name=None):
     aigc = manifest.get("aigc")  # 2026-11-13 沉淀：不再默认注入 AIGC 声明（用户要求移除）
     blocks = manifest.get("blocks", [])
 
-    body = [_p(title, size_half_pt=32, bold=True, after=200)]
+    body = [_p(title, size_half_pt=30, bold=True, before_lines=30, after_lines=30)]
     media = []       # (filename, bytes, ext)
     rels = []        # (rid, type, target)
     img_idx = 0
@@ -150,11 +166,11 @@ def write_docx(manifest, outdir, out_name=None):
     for b in blocks:
         t = b.get("type")
         if t == "p":
-            body.append(_p(b.get("text", ""), size_half_pt=24))
+            body.append(_p(b.get("text", ""), size_half_pt=24, indent=True))
         elif t == "h2":
-            body.append(_p(b.get("text", ""), size_half_pt=28, bold=True, after=160))
+            body.append(_p(b.get("text", ""), size_half_pt=28, bold=True, before_lines=20, after_lines=20))
         elif t == "quote":
-            body.append(_p(b.get("text", ""), size_half_pt=24, bold=True))
+            body.append(_p(b.get("text", ""), size_half_pt=24, bold=True, indent=True))
         elif t == "img":
             raw_src = b.get("src", "")
             # src 格式约定："output/img_同题_xx.jpg"（相对 manifest 所在目录）
@@ -191,7 +207,7 @@ def write_docx(manifest, outdir, out_name=None):
             else:
                 print(f"WARN 图片缺失(未嵌入): {src}")
             if cap:
-                body.append(_p(cap, size_half_pt=21, align="center", after=160))
+                body.append(_p(cap, size_half_pt=21, align="center", before_lines=0, after_lines=0))
     disclaimer = manifest.get("disclaimer")
     # 2026-11-18 沉淀：正文 blocks 自带免责段时不再从顶层字段重复渲染（模型无关去重）
     _blocks = manifest.get("blocks", [])
@@ -200,15 +216,15 @@ def write_docx(manifest, outdir, out_name=None):
         for b in _blocks if b.get("type") in ("p", "h2", "quote")
     )
     if disclaimer and not has_block_disclaimer:
-        body.append(_p(disclaimer, size_half_pt=21, after=80))
+        body.append(_p(disclaimer, size_half_pt=21, before_lines=0, after_lines=0))
     if aigc:
-        body.append(_p(aigc, size_half_pt=21, after=80))
+        body.append(_p(aigc, size_half_pt=21, before_lines=0, after_lines=0))
 
     # 推荐发布时间：manifest 带 publish_time 则在正文末尾（AIGC 声明之后）单独成段标注，
     # 供发布时直接取用，并倒逼发布时间落在三大冷启动流量窗口内（ctr_gate --publish 校验）。
     pt = manifest.get("publish_time")
     if pt:
-        body.append(_p("【推荐发布时间】" + str(pt), size_half_pt=21, bold=True, after=40))
+        body.append(_p("【推荐发布时间】" + str(pt), size_half_pt=21, bold=True, before_lines=0, after_lines=0))
 
     document = (
         f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'

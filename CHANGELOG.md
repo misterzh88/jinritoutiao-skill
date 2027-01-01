@@ -57,3 +57,8 @@
 - 判据为纯字符串命中，与模型无关，任意大模型跑 `top10.py` 结论一致。
 - selftest fixture 776 标题改含「女子」以命中社会类，`python top10.py --self-test` 全过。
 - 触发背景：用户 2026-11-28 指出此前推荐偏生活干货，明确只要社会新闻 + 新闻八卦，要求永久固化进技能。
+
+## 2027-01-01 docx 版式对齐用户 Word 规范
+- `docx_writer.py` 全量改造：中文宋体、西文 Times New Roman（`w:rFonts` ascii/hAnsi/cs=Times New Roman，eastAsia=宋体）；正文 24 半磅（小四）、首行缩进 2 字符（`firstLineChars=200`）、行距 1.5 倍（line=360 auto）、段前段后 0 行；标题1 30 半磅（小三）段前/后 0.3 行、标题2 28 半磅（四号）段前/后 0.2 行；图注/声明/推荐发布时间 21 半磅（五号）无缩进无段距。
+- `_styles()` 同步重写（Normal 24/行距 360，Heading1 30，Heading2 28）。
+- 验证：`selfcheck_docs.py` 189 断言 ALL_PASS；A18 实跑出稿 docx 自检通过。
