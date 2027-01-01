@@ -5,6 +5,7 @@
 - SKILL.md 步骤 3「标题确认后」整段重写为「只开临时构建目录，最终工作区只落一个 Word」：唯一交付物 `D:/DateStorage/WorkBuddy/JRTT/article_<标题>.docx`；禁止在 `JRTT/` 新建任何子目录，禁止把 md/微头条/发布包/manifest/配图/汇总 md 落工作区；中间产物统一写系统临时区 `$BUILD = %TEMP%/jrtt_build/<编号>_<事件锚点简称>/`（Bash `/tmp/jrtt_build/...`），不交付、系统自行清理。
 - SKILL.md 全文 24 处 `<标题>/` 路径占位统一改为 `<临时构建目录>/`（含朱雀实测、口语闸、配图、原图备份、自检、发布包）；阶段二交付物段、步骤 7.1 交付物补充、发布交付段、概述与 frontmatter description 同步改为「只交付 docx」。
 - `scripts/build_article.py` 新增 `--final <工作区根>`（`_strip_final` + `_copy_final`）：出稿后仅把 docx 复制到指定目录，md/微头条仍留 outdir 临时区；`--final` 已从位置参数中剥离，不干扰 `outdir`/`out_name`/`--batch`；单篇与批次均支持。
+- `scripts/top10.py`：`DEFAULT_OUTDIR` 改系统临时区 `%TEMP%/jrtt_build/topics`，`WRITTEN_LEDGER` 显式钉死 `JRTT/written_history.json`（不再由 outdir 推导，防已写台账断链）；SKILL.md 阶段一 / 0.5 / 阶段二 / 附录 的 `JRTT/topics/` 同步改临时区，工作区不再生成 `topics/` 目录。`--self-test` ALL_PASS；`selfcheck_docs` 186 断言 ALL_PASS。
 - `scripts/selfcheck_docs.py`：L4 与 R11 断言同步新口径；新增 R47a（唯一 Word + 临时构建区 + 禁止新建目录）、R47b（旧「文章专属文件夹/五件套」必须作废）、R47c（`--final` 参数解析能红能绿），断言总数 183 → 186，全量 ALL_PASS。
 
 ## 2026-12-31 每次只写一条 + 双榜先列后选（用户定则，覆盖原「免干预连产 5 篇」）

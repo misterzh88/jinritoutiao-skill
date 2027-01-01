@@ -10,6 +10,7 @@ import json
 import math
 import re
 import sys
+import tempfile
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -20,7 +21,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import jrtt_hot_search as m  # noqa: E402
 
-DEFAULT_OUTDIR = Path("D:/DateStorage/WorkBuddy/JRTT/topics")
+# 2027-01-01 单一 Word 交付定则：双榜缓存与 latest 指针落系统临时区，不在工作区建 topics/ 目录
+WORKSPACE = Path("D:/DateStorage/WorkBuddy/JRTT")
+DEFAULT_OUTDIR = Path(tempfile.gettempdir()) / "jrtt_build" / "topics"
 # 内容领域：默认生活 + 时政社会。实测服务端 categories 传数组生效，多领域会混合返回。
 DEFAULT_CATEGORIES = ["生活", "时政社会"]
 CATEGORY = "时政社会"  # 兼容旧引用
@@ -791,7 +794,7 @@ REC_TYPE_GATSB = [
 # 命中即「已写事件」：阅读量低于热度异常线 REANGLE_READ_FLOOR 的一律移出推荐池（双榜 30 条池子不受影响，
 # 门禁只作用于推荐 5 条）；阅读量 ≥ 异常线视为「热度太高」例外放行，但强制换角度，新角度须交付后
 # 用 record_written.py 回填台账，下一篇仍按台账判重。
-WRITTEN_LEDGER = DEFAULT_OUTDIR.parent / "written_history.json"
+WRITTEN_LEDGER = WORKSPACE / "written_history.json"
 REANGLE_READ_FLOOR = 100000     # 已写事件的热度异常线（阅读 ≥ 此值才允许换角度放行）
 
 
