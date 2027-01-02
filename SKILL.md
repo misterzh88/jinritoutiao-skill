@@ -34,6 +34,17 @@ metadata:
 
 本节只解决「每篇按什么顺序跑、哪些可以跳过」。不删步骤、不改判据、不降门槛。步骤标题里的「必做 / 交付前必做 / 不得交付」字样一律照旧生效。
 
+#### 省 token 调度约定（2026-01-02 用户批 A-F，模型无关）
+
+- 开跑第一步先 `python scripts/preflight.py`，缺件按提示一次装齐；`cv2`、`playwright` 装不上直接走降级，不重试、不超 2 分钟。
+- 步骤3 标题统一走 `python scripts/title_batch.py "标题1" ... "标题5"`（或 `--file titles.txt`），一次出表（字数/CTR/角度/缺陷/可读/钩子/流量/结论）加批量摘要；不再逐条单跑四闸，不再整段贴 `ctr_gate` 全量诊断。
+- 读文件先 `grep -n` 定位再带 `offset` 读，单次不超过 80 行，SKILL.md 与 references 全文不整读；脚本一律 `--help` 优先。
+- 朱雀逐段探测走 `python scripts/zhuque_probe.py --manifest <m>`：带 sha1 缓存，只打印 ai_rate>=0.30 的异常段与整篇合并值，并自动回填 `manifest.zhuque`；同一段只测一次，改动后重测自动命中缓存。
+- 正文改稿走 `python scripts/patch_manifest.py <m> --match "首句" --text "新段"`（另有 `--view/--wt/--add-after/--del/--check`），禁止整块重打 blocks；改完跑 `python scripts/quick_check.py <m>` 看正文字数、CV、口语密度、人味、my_view 字数与 excerpt 是否落在正文。
+- 单条命令输出超过 20 行时只留结论与失败项，脚本已内建过滤，勿再全量打印日志。
+- 步骤6 取图入口熔断清单（本次实测）：可用 = 官网图直链（curl+UA）、同题头条文章页内嵌图/视频卡、头条文章评论接口；不可用 = 腾讯图片接口（返回广告图）、微博 statuses/show（空响应）、百度/搜狗图片搜索（拒绝）、必应图片（结果无关）、官网 playwright 直访（403）、自行截取页面内嵌视频。同一入口失败一次即弃。
+- 每张图只做一轮「网格量框 → 打码 → 复核」，复核只补失败点一次，不多轮回看；去重一次 16x16 灰度比对定集合。
+
 **P0 主链（每篇必跑）**：步骤0 来源核验与热度取数 → 0.6 头条侧爆款取数 → 1 素材提炼 → 1.5 信息增量挖掘 → 2 爆款拆解 → 3 标题生成（含 `ctr_gate.py` + `title_readability.py` + `hook_gate.py` + `title_viral.py` 四闸） → 4 正文 → 5 微头条 → 6 配图 → 7.0 去 AI 味内置三段复核（含 `ai_flavor_scan.py` 口语闸 + `zhuque_harden.py` 朱雀高片段闸 + `zhuque_run.py` 朱雀实测回填 `manifest.zhuque`） → 7.1 生成（`build_article.py` 内置点击欲望+可读性+口语+标题口语化流量型+配图数量+图片溯源合规+评论区观点+朱雀高片段+原创度与源文相似度+正文风险词十闸，不过不出稿） → 7.2 内置自检（含 `body_readability.py`） → 7.3 平台适配性审计（6 问 + 9 项合规红线） → 8 发布与互动维护 → 9 数据复盘闭环。
 
 **图片溯源合规门禁（2026-11-24 用户 4 项缺陷驱动新增，模型无关，`scripts/image_provenance_gate.py`）**：`build_article.py` 生成 docx 前新增第六道硬闸 `check_image_provenance`，复用 `image_provenance_gate.py` 的五类确定性断言（P1-P5，P5 为同日「图片与内容不符」串图根治新增），任一 FAIL 不出稿。五项判据与取证规则如下，与"换任何大模型跑同一脚本结论一致"同口径：
