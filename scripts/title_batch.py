@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""title_batch.py - 标题四闸一次跑完，只出一张表（省 token）
+"""title_batch.py - 标题四闸一次跑完，只出一张表（省 token）。取代旧 _batch_titles.py（已删，硬编码 POOL 版）。
 
 用法:
   python title_batch.py "标题1" "标题2" ...

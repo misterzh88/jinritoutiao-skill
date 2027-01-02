@@ -27,14 +27,22 @@ def main():
     wt = af.strip_fixed(af.get_weitoutiao(m))
     body = "\n".join(paras)
     print("正文汉字 %d | 段数 %d" % (cg.zh_len(body), len(paras)))
-    fails, warns, lines = af.scan({
-        "blocks": [{"type": "p", "text": t} for t in paras],
-        "weitoutiao": "\n".join(wt),
-    })
-    for ln in lines:
-        s = str(ln)
-        if KEEP.search(s):
-            print("  " + s.strip()[:110])
+    groups = [("正文", {"blocks": [{"type": "p", "text": t} for t in paras], "weitoutiao": ""}),
+              ("微头条", {"blocks": [], "weitoutiao": "\n".join(wt)})]
+    all_fails = []
+    for label, payload in groups:
+        try:
+            f, w, lines = af.scan(payload)
+        except Exception as e:
+            print("  %s 扫描异常: %s" % (label, repr(e)[:60]))
+            continue
+        print("[%s]" % label)
+        for ln in lines:
+            st = str(ln)
+            if KEEP.search(st):
+                print("  " + st.strip()[:110])
+        all_fails += list(f or [])
+    fails = all_fails
     print("ai_flavor FAIL %d 条%s" % (len(fails), ("：" + " | ".join(str(x)[:60] for x in fails[:6])) if fails else ""))
     btxt = "\n".join(b.get("text", "") for b in m.get("blocks", []) if b.get("text"))
     for v in m.get("comment_views", []):
